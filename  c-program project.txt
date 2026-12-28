@@ -1,0 +1,143 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MAX_COURSES 5
+#define MAX_DEPTS 3
+
+struct Contact { char phone[20]; char email[50]; };
+struct Address { char area[50]; char city[30]; char state[30]; char pin[10]; };
+
+struct Course {
+    char code[10];
+    char title[50];
+    char instructor[40];
+    int credits;
+    int enrollment;
+};
+
+struct Department {
+    char name[50];
+    struct Course courses[MAX_COURSES];   
+    int courseCount;
+};
+
+struct University {
+    char name[60];
+    struct Address address;
+    struct Contact contact;
+    struct Department depts[MAX_DEPTS];   
+    int deptCount;
+};
+
+
+static const struct University uni = {
+    "Sreenidhi University",
+    {"Yamnampet, Ghatkesar", "Hyderabad", "Telangana", "501301"},
+    {"9579876459", "sreenidhiuniversity@gmail.com"},
+    {
+        {"Computer Science", {
+            {"CS101", "Programming in C", "Dr. Ramesh", 4, 120},
+            {"CS201", "Data Structures", "Dr. Lakshmi", 4, 110},
+            {"CS301", "Operating Systems", "Dr. Ramesh", 3, 90}}, 3},
+        {"Electronics", {
+            {"EC101", "Basic Electronics", "Dr. Suresh", 3, 80},
+            {"EC202", "Digital Logic Design", "Dr. Priya", 4, 75}}, 2},
+        {"Mathematics", {
+            {"MA101", "Engineering Mathematics", "Dr. Anitha", 4, 200},
+            {"MA201", "Discrete Mathematics", "Dr. Kiran", 3, 130}}, 2}
+    },
+    3
+};
+
+
+int contains(const char *text, const char *key) {
+    size_t i, j;
+    for (i = 0; text[i]; i++) {
+        for (j = 0; key[j] && tolower((unsigned char)text[i + j]) ==
+                              tolower((unsigned char)key[j]); j++)
+            ;
+        if (!key[j]) return 1;
+    }
+    return 0;
+}
+
+int sameText(const char *a, const char *b) {
+    return strlen(a) == strlen(b) && contains(a, b);
+}
+
+void printCourse(const struct Course *c, const char *dept) {
+    printf("  %-6s %-25s %-12s credits:%d students:%-4d [%s]\n",
+           c->code, c->title, c->instructor, c->credits, c->enrollment, dept);
+}
+
+void showAll(void) {
+    int i, j;
+    printf("\n%s\n%s, %s, %s - %s\nPhone: %s | Email: %s\n",
+           uni.name, uni.address.area, uni.address.city, uni.address.state,
+           uni.address.pin, uni.contact.phone, uni.contact.email);
+    for (i = 0; i < uni.deptCount; i++) {
+        printf("\nDepartment of %s\n", uni.depts[i].name);
+        for (j = 0; j < uni.depts[i].courseCount; j++)
+            printCourse(&uni.depts[i].courses[j], uni.depts[i].name);
+    }
+}
+
+
+void showTotals(void) {
+    int i, j, allCredits = 0, allStudents = 0;
+    printf("\n%-20s %8s %11s\n", "Department", "Credits", "Enrollment");
+    for (i = 0; i < uni.deptCount; i++) {
+        int credits = 0, students = 0;
+        for (j = 0; j < uni.depts[i].courseCount; j++) {
+            credits += uni.depts[i].courses[j].credits;
+            students += uni.depts[i].courses[j].enrollment;
+        }
+        printf("%-20s %8d %11d\n", uni.depts[i].name, credits, students);
+        allCredits += credits;
+        allStudents += students;
+    }
+    printf("%-20s %8d %11d\n", "TOTAL", allCredits, allStudents);
+}
+
+
+void search(const char *key, int byCode) {
+    int i, j, found = 0;
+    for (i = 0; i < uni.deptCount; i++)
+        for (j = 0; j < uni.depts[i].courseCount; j++) {
+            const struct Course *c = &uni.depts[i].courses[j];
+            if (byCode ? sameText(c->code, key) : contains(c->instructor, key)) {
+                printCourse(c, uni.depts[i].name);
+                found = 1;
+            }
+        }
+    if (!found) printf("  No course found.\n");
+}
+
+int readLine(const char *prompt, char *buf, int size) {
+    printf("%s", prompt);
+    if (!fgets(buf, size, stdin)) return 0;
+    buf[strcspn(buf, "\n")] = '\0';
+    return 1;
+}
+
+int main(void) {
+    char choice[10], key[40];
+    for (;;) {
+        if (!readLine("\n1.Show all  2.Totals  3.Search by code  "
+                      "4.Search by instructor  0.Exit\nChoice: ",
+                      choice, sizeof choice)) break;
+        if (strcmp(choice, "0") == 0) break;
+        else if (strcmp(choice, "1") == 0) showAll();
+        else if (strcmp(choice, "2") == 0) showTotals();
+        else if (strcmp(choice, "3") == 0 || strcmp(choice, "4") == 0) {
+            int byCode = choice[0] == '3';
+            if (!readLine(byCode ? "Course code: " : "Instructor name: ",
+                          key, sizeof key)) break;
+            if (key[0]) search(key, byCode);
+            else printf("  Please type something to search.\n");
+        }
+        else printf("Invalid choice.\n");
+    }
+    return 0;
+}
